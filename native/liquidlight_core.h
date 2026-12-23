@@ -186,11 +186,13 @@ typedef struct {
     uint32_t max_entities;  /* Layer-1 capacity                                                */
     uint32_t ring_bytes;    /* byte budget of the step-exact N2 ring; 0 selects 32 MiB         */
     uint32_t flags;         /* LL_CFG_*                                                        */
-    uint32_t reserved;
+    uint32_t reserved;      /* LL_CFG_SETTLED: lane [7:0], lanes [15:8], log2 rows of a stripe [19:16] (0 selects 5) */
     uint64_t seal_key[2];   /* 128-bit seal key                                                */
 } LlConfig;
 
 #define LL_CFG_FRAMEBUFFER 0x1u /* maintain an RGBA8 present buffer (W * H * 4 bytes)          */
+#define LL_CFG_SETTLED     0x2u /* observers of an external law: see ll_settle_run              */
+#define LL_CFG_CODED       0x4u /* settled samples stand in the display's own code: shown as they are, upper eight bits */
 
 /* Section 4 ledgers. Each column is reported on its own; no column is summed into another. */
 typedef struct {
@@ -285,6 +287,9 @@ LL_API int32_t ll_deposit_cell(uint32_t cu, uint32_t cv, uint32_t slab, uint32_t
  * the opposite exchange for every exchange it made after the state it returns to. */
 LL_API int32_t ll_exchange_cell(uint32_t cu, uint32_t cv, uint32_t slab, uint32_t material,
                                 uint32_t area_q8, int32_t nu, int32_t nv, int32_t sign);
+/* The same contract for a whole entity: ll_entity_add's contribution enters (+1) or leaves (-1), unlogged. */
+LL_API int32_t ll_exchange_entity(uint32_t kind, uint32_t material, int32_t x, int32_t y, int32_t z,
+                                  uint32_t radius_q4, uint32_t tilt_phase, uint32_t azimuth_phase, int32_t sign);
 /* Boundary events (entity add and launch, cell deposit, ripple toggle, fracture, scene build) share one log of
  * LL_EVENT_LOG_CAPACITY entries between anchors. A full log refuses the next event (code -4, or -3 for a cell
  * deposit) before any state changes; ll_anchor empties the log. */
@@ -332,6 +337,20 @@ LL_API uint32_t ll_observe_batch(uint32_t first, uint32_t count);
 LL_API void     ll_commit_batch(uint32_t first, uint32_t count, const uint32_t *samples);
 /* Sleep transitions, N2 frame close, seal commit. */
 LL_API void     ll_frame_end(void);
+
+/* The settled lattice (LL_CFG_SETTLED): observers of an external law that finds its own changes.
+ *
+ * The arena is 16 B per device pixel, plus 4 B with LL_CFG_FRAMEBUFFER. It holds no cell, no plate, no active list and
+ * no ring: the law owns the world, the law's inverse owns the past, and a frame is a run of samples between
+ * ll_frame_begin(0) and ll_frame_end(). An observer that already holds its sample sleeps through the run with 0 writes.
+ * Any other takes the sample, moves the seal sum and is at rest again at once.
+ *
+ * One surface is dealt to `lanes` instances in stripes of rows. A lane allocates its own rows only and addresses, hashes
+ * and seals every observer by its place on the whole surface, so the sums of the lanes add to the sum of the whole. */
+LL_API uint32_t ll_settle_run(uint32_t x0, uint32_t y, uint32_t n, const uint32_t *rgb10); /* R[9:0] | G[19:10] | B[29:20]; returns observers changed */
+LL_API void     ll_settled_sum_add(uint64_t sum[2], const uint64_t other[2]);   /* the observer sums of two lanes, as one */
+LL_API int32_t  ll_settled_row(uint32_t y);  /* row of this lane's present buffer that holds surface row y, or -1 */
+LL_API uint32_t ll_settled_audit_row(uint32_t y, const uint32_t *rgb10); /* observers of row y that differ from a fresh query */
 
 /* Pure query of one pixel against the current Layer 2 (no state change). out3 receives the sample. */
 LL_API void     ll_query_pixel(uint32_t x, uint32_t y, uint32_t *out3);

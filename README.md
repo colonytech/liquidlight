@@ -18,9 +18,9 @@ every state transition is a sparse `n2` xor tuple, the complete surface rewinds 
 
 ## verified status
 
-revision `01` (`draft-lmtlssss-liquidlight-01`, doi `10.5281/zenodo.25464699`, `20` december `2026`, extending posted revision `00` doi `10.5281/zenodo.25454009`), verified with `6` kernel-checked `lean 4.35.0` specification modules (`proofs/lean/`, `57` theorems and lemmas, `0` `sorry`, standard axioms only) and machine-readable receipts archived in `receipts/`.
+revision `01` (`draft-lmtlssss-liquidlight-01`, doi `10.5281/zenodo.25464699`, `20` december `2026`, extending posted revision `00` doi `10.5281/zenodo.25454009`), verified with `7` kernel-checked `lean 4.35.0` specification modules (`proofs/lean/`, `68` theorems and lemmas, `0` `sorry`, standard axioms only) and machine-readable receipts archived in `receipts/`.
 
-the [current wasm module](wasm/liquidlight_core.wasm) occupies `102,053` bytes. `make test` runs `105` core checks, `25` independent vectors and `125` driver checks. the [archived driver receipt](receipts/LIQUIDLIGHT-DRIVER-RECEIPT.json) records the earlier suite of `132` checks.
+the [current wasm module](wasm/liquidlight_core.wasm) occupies `111,751` bytes. `make test` runs `105` core checks, `13` checks of the settled lattice, `25` independent vectors and `125` driver checks. the [archived driver receipt](receipts/LIQUIDLIGHT-DRIVER-RECEIPT.json) records the earlier suite of `132` checks.
 
 ### archived measurements
 
@@ -49,7 +49,7 @@ phase `1` verification passes exact criteria `c1`, `c2`, `c6`, `c7`, and `c8` on
 |---|---|
 | `spec/draft-lmtlssss-liquidlight-01.md`, `.xml`, `.txt`, `.html` | revision `01` specification binding display observers to nested kinetic collision fronts, `n3a = 0` school sleep, and `grp1` round-point plates |
 | `spec/draft-lmtlssss-liquidlight-00.md`, `.xml`, `.txt`, `.html` | archival posted revision `00` specification (submission `174573`, doi `10.5281/zenodo.25454009`) |
-| `proofs/lean/` | `6` `lean 4.35.0` modules (`policy`, `algebra`, `reverse_uno`, `jolt_spec`, `cavity_core`, `kinetic_school`), locked in `architecture-lock.json` |
+| `proofs/lean/` | `7` `lean 4.35.0` modules (`policy`, `algebra`, `reverse_uno`, `jolt_spec`, `cavity_core`, `kinetic_school`, `settled`), locked in `architecture-lock.json` |
 | `CITATION.cff` | citation metadata for revision `01` (`2026-12-20`) |
 | `spec/ROLLOUT-MATRIX.md` | integration plan across `water`, `beach`, `brot`, `fluid`, `denserender`, `pulsar`, `aquariuslab.org`, and `colony.technology` |
 | `spec/PLATO-SELF-EXPLORATION-LIQUIDLIGHT.md` | law-exploration receipts and surviving invariants |
@@ -57,7 +57,7 @@ phase `1` verification passes exact criteria `c1`, `c2`, `c6`, `c7`, and `c8` on
 | `native/liquidlight_query.h` | single optical query implementation shared verbatim by c11 and metal shading language |
 | `native/liquidlight_metal.mm` | metal `4` host executing gpu queries with c11 commit and cross-audit |
 | `native/liquidlight_experiment.c` | glass-shatter experiment as a host-driven step machine |
-| `wasm/liquidlight_core.wasm` | zero-import freestanding `wasm32-simd128` core (`102,053` bytes) |
+| `wasm/liquidlight_core.wasm` | zero-import freestanding `wasm32-simd128` core (`111,751` bytes) |
 | `driver/liquidlight-driver.mjs` | zero-dependency esm display driver |
 | `driver/adapters/` | target adapter modules across the `colony` and `aquarius` ecosystem |
 | `tests/` | core verification, benchmark hosts, driver verification, accuracy study, and exploration runner |
@@ -71,7 +71,7 @@ building requires a c11 compiler, `clang` with `wasm32` target (`/opt/homebrew/o
 
 ```sh
 make                      # builds native -O3/-O0, both zero-import wasm32 modules, and metal 4 host
-make test                 # runs 105 core checks at -O0/-O3, independent hash vector oracles, 0-import wasm check, and 125 driver checks
+make test                 # runs 105 core checks and the settled lattice at -O0/-O3, independent hash vector oracles, 0-import wasm check, and 125 driver checks
 make parity               # verifies bit-exact parity across -O0, -O3, wasm32, and metal 4 (3,288 slots)
 make plato-run            # runs -O0/-O3 law exploration and c95 capsule verification
 make accuracy             # compares consolidated cell radiance against per-entity ground truth
@@ -79,6 +79,30 @@ tools/run_certified.sh    # runs the full 1170x2532 and 3840x2160 certified benc
 ```
 
 all intermediate build artifacts stay inside `build/`.
+
+## the settled lattice
+
+an instrument whose law already knows the light at every pixel hands it to the lattice a row at a time. with `LL_CFG_SETTLED` the arena holds observers and nothing else: `20` bytes per device pixel, no cells, no plate, no ring.
+
+```c
+LlConfig c = { .width = w, .height = h, .flags = LL_CFG_SETTLED | LL_CFG_CODED | LL_CFG_FRAMEBUFFER };
+c.reserved = lane | lanes << 8 | 5u << 16;          /* stripes of 32 rows, dealt to the lanes */
+ll_init(arena, ll_arena_bytes(&c), &c);
+
+ll_frame_begin(0);
+for (uint32_t y = 0; y < h; y++)
+    if (ll_settled_row(y) >= 0) ll_settle_run(0, y, w, row_of(y));   /* returns the observers that changed */
+ll_frame_end();                                     /* ll_present_rect() bounds the bytes to show */
+```
+
+- an observer that already holds its sample is read and left alone: `0` writes.
+- a changed observer costs `2.7 ns` on apple m6 at `-O3`, the median of five runs of `7,545,320` changes on one lane, its record, parity and seal included.
+- the seal of the surface is a polynomial over `2^31 - 1` at four points drawn from the seal key. it is linear, so a change adds the product of its difference and `ll_settled_sum_add` joins the sums of any number of lanes into the sum of the whole (`proofs/lean/settled.lean`: `change_is_difference`, `lanes_add`). two different surfaces share all four sums with probability at most `((4W + H) / (2^31 - 2))^4`.
+- `LL_CFG_CODED` says the samples are already in the code of the display, so all `256` steps of a channel can be shown.
+- `ll_exchange_entity` sends one shard, droplet or emitter in or out of layers 1 and 2 with nothing logged. `1,000,000` in and `1,000,000` out leave both accumulators bit for bit.
+- a module that links several cores compiles them with `-DCOLONY_CAVITY_SHIM` and supplies `memcpy`, `memset` and `memmove` once.
+
+[smoke](https://smoke.aquariuslab.org/) presents through this lattice: one worker holds the world, up to six hold the light, and the page copies bytes.
 
 ## using the driver
 

@@ -45,6 +45,16 @@ tables:
 build/test_core_o3: tests/test_core.c $(CORE) $(HDRS) | build
 	$(CC) $(CFLAGS) tests/test_core.c $(CORE) -o $@
 
+build/test_settled_o3: tests/test_settled.c $(CORE) $(HDRS) | build
+	$(CC) $(CFLAGS) tests/test_settled.c $(CORE) -o $@
+
+build/o0/test_settled.o: tests/test_settled.c $(HDRS) | build
+	@mkdir -p build/o0
+	$(CC) $(C0FLAGS) -c tests/test_settled.c -o $@
+
+build/test_settled_o0: build/o0/test_settled.o build/o0/core.o
+	$(CC) build/o0/test_settled.o build/o0/core.o -o $@
+
 # The -O0 binaries are compiled to named objects and then linked: a one-step -O0 build passes randomly named
 # temporary objects to the linker, and the linker UUID (16 bytes, plus the signature slot) then differs between
 # builds of identical sources. With named objects the -O0 binaries are byte-reproducible like the -O3 ones.
@@ -98,7 +108,8 @@ build/liquidlight_metal: native/liquidlight_metal.mm build/liquidlight_query_msl
 vectors: build/test_core_o3
 	$(PYTHON) -I tools/verify_vectors.py build/test_core_o3 $(OPENSSL) build/vectors
 
-test: build/test_core_o3 build/test_core_o0 wasm vectors
+test: build/test_core_o3 build/test_core_o0 build/test_settled_o3 build/test_settled_o0 wasm vectors
+	@./build/test_settled_o3 > build/settled_o3.txt && ./build/test_settled_o0 > build/settled_o0.txt && cmp build/settled_o3.txt build/settled_o0.txt && echo "settled lattice: $$(tail -1 build/settled_o3.txt), -O0 and -O3 transcripts are byte-identical"
 	@./build/test_core_o3 > build/test_o3.txt; rc3=$$?; ./build/test_core_o0 > build/test_o0.txt; rc0=$$?; \
 	 tail -1 build/test_o3.txt; test $$rc3 -eq 0 -a $$rc0 -eq 0 || (echo "verification suite failed"; exit 1)
 	@cmp build/test_o3.txt build/test_o0.txt && echo "-O0 and -O3 transcripts are byte-identical"

@@ -13,7 +13,8 @@
       "reverse_uno.lean",
       "jolt_spec.lean",
       "cavity_core.lean",
-      "kinetic_school.lean"
+      "kinetic_school.lean",
+      "settled.lean"
     ],
     "required_theorems": [
       "capped_impl_violates_full_domain",
@@ -33,7 +34,12 @@
       "dynamic_pod_constant_slab",
       "shannon_law_plus_surprise_exact",
       "predictable_trajectory_zero_surprise",
-      "pod_preserves_confinement"
+      "pod_preserves_confinement",
+      "settled_observer_sleeps",
+      "settle_twice",
+      "change_is_difference",
+      "lanes_add",
+      "every_byte_is_shown"
     ],
     "allowed_axioms": [
       "propext",
