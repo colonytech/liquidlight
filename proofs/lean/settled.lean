@@ -1,7 +1,8 @@
 /-! the settled lattice: an observer keeps the sample of an external law until the law hands it another.
 
 `observe` is one observer of one run. `total` is one point of the seal: each record multiplied by the key of its place and
-added. the core never recomputes it. it adds the product of what changed, and each lane holds the part of its own rows. -/
+added. the core never recomputes it whole. it adds the difference of the rows that changed, and each lane holds the part of
+its own rows. -/
 
 namespace liquidlight.settled
 
@@ -104,6 +105,51 @@ theorem shown_is_a_byte (v : Nat) (h : v < 1024) : shown v < 256 := by unfold sh
 theorem every_byte_is_shown (b : Nat) (h : b < 256) : 4 * b + b / 64 < 1024 ∧ shown (4 * b + b / 64) = b := by
   unfold shown; omega
 
+/-! an observer is held open as one word. its record is a function of that word alone and is written when it is asked for,
+so the seal of a surface is a function of the picture and of nothing else. -/
+
+/-- the record of a sample: its lower twenty-three bits and what stands above them -/
+def record (v : Nat) : Nat × Nat := (v % 2 ^ 23, v / 2 ^ 23)
+def sample (r : Nat × Nat) : Nat := r.2 * 2 ^ 23 + r.1
+
+theorem record_gives_its_sample (v : Nat) (h : v < 2 ^ 30) :
+    sample (record v) = v ∧ (record v).1 < 2 ^ 23 ∧ (record v).2 < 2 ^ 7 := by
+  unfold sample record; refine ⟨?_, ?_, ?_⟩ <;> simp only [] <;> omega
+
+/-- two parts of a surface, one after the other -/
+theorem total_append (key : Nat → Int) (a b : List Int) (i : Nat) :
+    total key i (a ++ b) = total key i a + total key (i + a.length) b := by
+  induction a generalizing i with
+  | nil => simp [total]
+  | cons r a ih =>
+    have e : i + 1 + a.length = i + (r :: a).length := by simp; omega
+    simp only [List.cons_append, total, ih (i + 1), e]; omega
+
+/-- a row is sealed when somebody asks: the whole loses what the row held at the last seal and gains what it holds now,
+however often the row changed between -/
+theorem row_replaced (key : Nat → Int) (a b b' c : List Int) (i : Nat) (h : b'.length = b.length) :
+    total key i (a ++ b' ++ c) = total key i (a ++ b ++ c) + (total key (i + a.length) b' - total key (i + a.length) b) := by
+  simp only [total_append, List.length_append, h]; omega
+
+/-- a count goes with every change of a row: the difference of the open word times an odd number that belongs to its column,
+modulo `2^32`. no observer changes alone without the count of its row showing it -/
+theorem one_change_shows (d k : Nat) (hk : k % 2 = 1) (hd : d % 2 ^ 32 ≠ 0) : d * k % 2 ^ 32 ≠ 0 := by
+  intro h
+  have c : Nat.Coprime (2 ^ 32) k := Nat.Coprime.pow_left 32 (by
+    unfold Nat.Coprime
+    have : Nat.gcd 2 k ∣ 2 := Nat.gcd_dvd_left 2 k
+    have b : Nat.gcd 2 k ≤ 2 := Nat.le_of_dvd (by omega) this
+    have e : Nat.gcd 2 k ∣ k := Nat.gcd_dvd_right 2 k
+    have p : 0 < Nat.gcd 2 k := Nat.gcd_pos_of_pos_left k (by omega)
+    have q : Nat.gcd 2 k = 1 ∨ Nat.gcd 2 k = 2 := by omega
+    rcases q with q | q
+    · exact q
+    · rw [q] at e; have := Nat.mod_eq_zero_of_dvd e; omega)
+  exact hd (Nat.mod_eq_zero_of_dvd (c.dvd_of_dvd_mul_right (Nat.dvd_of_mod_eq_zero h)))
+
+/-- and the number of every column is odd -/
+theorem column_is_odd (x : Nat) : (x * 0x3C6EF362 + 1) % 2 = 1 := by omega
+
 end liquidlight.settled
 
 #print axioms liquidlight.settled.settled_observer_sleeps
@@ -112,3 +158,7 @@ end liquidlight.settled
 #print axioms liquidlight.settled.lanes_add
 #print axioms liquidlight.settled.shown_is_a_byte
 #print axioms liquidlight.settled.every_byte_is_shown
+#print axioms liquidlight.settled.record_gives_its_sample
+#print axioms liquidlight.settled.row_replaced
+#print axioms liquidlight.settled.one_change_shows
+#print axioms liquidlight.settled.column_is_odd

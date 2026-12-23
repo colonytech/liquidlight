@@ -39,6 +39,9 @@
       "settle_twice",
       "change_is_difference",
       "lanes_add",
+      "record_gives_its_sample",
+      "row_replaced",
+      "one_change_shows",
       "every_byte_is_shown"
     ],
     "allowed_axioms": [

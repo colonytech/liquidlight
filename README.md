@@ -18,9 +18,9 @@ every state transition is a sparse `n2` xor tuple, the complete surface rewinds 
 
 ## verified status
 
-revision `01` (`draft-lmtlssss-liquidlight-01`, doi `10.5281/zenodo.25464699`, `20` december `2026`, extending posted revision `00` doi `10.5281/zenodo.25454009`), verified with `7` kernel-checked `lean 4.35.0` specification modules (`proofs/lean/`, `68` theorems and lemmas, `0` `sorry`, standard axioms only) and machine-readable receipts archived in `receipts/`.
+revision `01` (`draft-lmtlssss-liquidlight-01`, doi `10.5281/zenodo.25464699`, `20` december `2026`, extending posted revision `00` doi `10.5281/zenodo.25454009`), verified with `7` kernel-checked `lean 4.35.0` specification modules (`proofs/lean/`, `73` theorems and lemmas, `0` `sorry`, standard axioms only) and machine-readable receipts archived in `receipts/`.
 
-the [current wasm module](wasm/liquidlight_core.wasm) occupies `111,751` bytes. `make test` runs `105` core checks, `13` checks of the settled lattice, `25` independent vectors and `125` driver checks. the [archived driver receipt](receipts/LIQUIDLIGHT-DRIVER-RECEIPT.json) records the earlier suite of `132` checks.
+the [current wasm module](wasm/liquidlight_core.wasm) occupies `110,137` bytes. `make test` runs `105` core checks, `18` checks of the settled lattice, `25` independent vectors and `125` driver checks. the [archived driver receipt](receipts/LIQUIDLIGHT-DRIVER-RECEIPT.json) records the earlier suite of `132` checks.
 
 ### archived measurements
 
@@ -82,27 +82,34 @@ all intermediate build artifacts stay inside `build/`.
 
 ## the settled lattice
 
-an instrument whose law already knows the light at every pixel hands it to the lattice a row at a time. with `LL_CFG_SETTLED` the arena holds observers and nothing else: `20` bytes per device pixel, no cells, no plate, no ring.
+an instrument whose law already knows the light at every pixel hands it to the lattice a row at a time. with `LL_CFG_SETTLED` the arena holds observers and nothing else, no cells, no plate, no ring: `4` bytes per device pixel when the samples are the display's own bytes (`LL_CFG_BYTES`), `8` when they are ten bits a channel with a present buffer beside them.
 
 ```c
-LlConfig c = { .width = w, .height = h, .flags = LL_CFG_SETTLED | LL_CFG_CODED | LL_CFG_FRAMEBUFFER };
+LlConfig c = { .width = w, .height = h, .flags = LL_CFG_SETTLED | LL_CFG_BYTES };
 c.reserved = lane | lanes << 8 | 5u << 16;          /* stripes of 32 rows, dealt to the lanes */
 ll_init(arena, ll_arena_bytes(&c), &c);
 
 ll_frame_begin(0);
 for (uint32_t y = 0; y < h; y++)
     if (ll_settled_row(y) >= 0) ll_settle_run(0, y, w, row_of(y));   /* returns the observers that changed */
-ll_frame_end();                                     /* ll_present_rect() bounds the bytes to show */
+ll_frame_end();
+uint32_t x[2];
+for (uint32_t y = 0; y < h; y++)
+    if (ll_settled_span(y, x)) show(y, x[0], x[1]);  /* the columns of the row that changed, and no others */
 ```
 
 - an observer that already holds its sample is read and left alone: `0` writes.
-- a changed observer costs `2.7 ns` on apple m6 at `-O3`, the median of five runs of `7,545,320` changes on one lane, its record, parity and seal included.
-- the seal of the surface is a polynomial over `2^31 - 1` at four points drawn from the seal key. it is linear, so a change adds the product of its difference and `ll_settled_sum_add` joins the sums of any number of lanes into the sum of the whole (`proofs/lean/settled.lean`: `change_is_difference`, `lanes_add`). two different surfaces share all four sums with probability at most `((4W + H) / (2^31 - 2))^4`.
-- `LL_CFG_CODED` says the samples are already in the code of the display, so all `256` steps of a channel can be shown.
+- an observer is held open as one word. its `16`-byte record is a function of that word alone and is written when somebody asks for it (`ll_settled_words`), so nothing is packed only to be unpacked (`record_gives_its_sample`).
+- with `LL_CFG_BYTES` the open word is the pixel itself, red first and alpha whole, and there is no other buffer: what the screen is sent is what the lattice holds.
+- a changed observer costs `0.21 ns` on apple m6 at `-O3` as bytes of the display and `0.79 ns` as ten-bit samples, and one that holds its sample `0.13 ns`: the medians of five runs of `29,624,400` observers on one lane, the making of the row included.
+- a count goes with every change of a row: the difference of the open word times an odd number that belongs to its column, modulo `2^32`. an odd number has an inverse, so no observer changes alone without the count of its row showing it (`one_change_shows`).
+- the seal of the surface is a polynomial over `2^31 - 1` at four points drawn from the seal key, and it is taken when it is asked for (`ll_settled_seal`): each row that changed since the last one gives the difference of its part (`row_replaced`), and a row whose count does not follow from its observers is refused. it is a function of the picture and of nothing else, so the way back gives the seal of the way out. it is linear, so `ll_settled_sum_add` joins the sums of any number of lanes into the sum of the whole (`change_is_difference`, `lanes_add`). two different surfaces share all four sums with probability at most `((4W + H) / (2^31 - 2))^4`.
+- rows go from one holder to another: `ll_settled_forget` gives them up, and the lane that has them now writes them. so any lane can be dealt any rows of any frame.
+- `LL_CFG_CODED` says the ten-bit samples are already in the code of the display, so all `256` steps of a channel can be shown.
 - `ll_exchange_entity` sends one shard, droplet or emitter in or out of layers 1 and 2 with nothing logged. `1,000,000` in and `1,000,000` out leave both accumulators bit for bit.
-- a module that links several cores compiles them with `-DCOLONY_CAVITY_SHIM` and supplies `memcpy`, `memset` and `memmove` once.
+- a module that links several cores compiles them with `-DCOLONY_CAVITY_SHIM` and supplies `memcpy`, `memset` and `memmove` once. with `-DLL_SETTLED_ONLY` its surfaces are all settled, and the linker leaves the lattice of cells out.
 
-[smoke](https://smoke.aquariuslab.org/) presents through this lattice: one worker holds the world, up to six hold the light, and the page copies bytes.
+the proofs are in `proofs/lean/settled.lean`. [smoke](https://smoke.aquariuslab.org/) presents through this lattice: one lane holds the world, up to ten hold the light and take each other's rows, and a frame sends the screen the pixels that changed.
 
 ## using the driver
 
