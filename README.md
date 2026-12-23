@@ -6,13 +6,15 @@
 
 # liquidlight
 
-`liquidlight` is a display-observer optical transport primitive built on `softspace` and `softerspace` (`draft-lmtlssss-softspace-05`, `draft-lmtlssss-highwayman-00`, `draft-lmtlssss-liquidlight-01`). a display forms a fixed lattice of `W x H` sensors sampled at hardware cadence, and `liquidlight` assigns each device pixel one persistent `16`-byte observer answering what radiance arrives at that sensor on every refresh.
+liquidlight keeps one 16-byte observer for each device pixel. unchanged observers sleep with zero reads and zero writes. an active observer reads at most 12 cell records.
+
+the display lattice samples incident radiance at the hardware cadence. the protocol details are in `draft-lmtlssss-softspace-05`, `draft-lmtlssss-highwayman-00` and `draft-lmtlssss-liquidlight-01`.
 
 the architecture separates into three exact layers:
 
 - **layer 1 (world cavity):** matter advances via a reversible integer step and deposits into exact additive accumulators while resting matter emits zero traffic.
 - **layer 2 (associative observation field):** fixed-size `32`-byte cell operators on an observer-aligned lattice capture the optical response of arbitrary matter counts with memory determined strictly by display geometry.
-- **layer 3 (display observer lattice):** one persistent `16`-byte observer per device pixel. unchanged observers sleep at zero reads and zero writes, and every active query reads at most `12` layer-2 records per pixel.
+- **layer 3 (display observer lattice):** turns an observer’s query of the settled optical field into a pixel value.
 
 every state transition is a sparse `n2` xor tuple, the complete surface rewinds bit-for-bit to any declared anchor, and a `224`-byte incremental seal commits the state after every frame using strictly zero floating-point operations in the reference core.
 
@@ -131,4 +133,4 @@ pages declare `<meta name="viewport" content="width=device-width, initial-scale=
 - **nested kinetic collision fronts and `n3a = 0` school sleep (`proofs/lean/kinetic_school.lean`):** layer `1` hosts nested dyadic `softerspace` charts (`nested_pod_rank(d, s) = 2^d + s`, disjoint `pbit` banks, constant resident slab across dynamic `n5` scaling) for unified `pulsar` (`v1.0.0`, doi `10.5281/zenodo.25465349`, `git.colony.technology/pulsar`, `github.com/aquariuslab/pulsar`, unifying hosted open-weight models and native innerface computation grounded in `aquarius 2.2.2`, doi `10.5281/zenodo.25464866`). quiescent certified pod members stay at `n3a = 0` sleep emitting zero deposits and zero display frames, while active collision fronts wake strictly intersecting observers within `k = 12` layer-2 reads.
 - **generative-law versus sparse `n2` shannon surprise:** deterministic interior trajectories emit zero residual surprise lanes (`predictable_trajectory_zero_surprise`), while sparse `n2` boundary deltas drive `delta_observe` and `discontinuity` updates bit-exact across `restore_abs_err = 0.0` rewinds.
 - **concentric `grp1` round-point plates (`draft-lmtlssss-highwayman-00`):** verified `grp1` finder circles and concentric fibonacci-radius rings project into `conic` / `soft` cells and caustic plate deposits while non-form raw language payloads fail closed at the lateral-line boundary.
-- **four-backend bit-exact parity (`make test` and `make parity`):** `cpu-c11 -O0`, `cpu-c11 -O3`, `0`-import `wasm32-simd128` (`102,053` bytes core, `113,776` bytes bench), and `metal 4` agree bit-for-bit across all `3,288` comparison slots (`105/105` core checks, `25/25` hash vectors, `125/125` single-surface driver checks).
+- **archived four-backend parity:** native c11 `-o0` and `-o3`, the archived `102,053`-byte zero-import wasm core and metal 4 agreed across all `3,288` comparison slots. the current and archived driver suites are recorded separately under [verified status](#verified-status).
