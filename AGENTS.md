@@ -1,6 +1,6 @@
 # repository invariants (read first)
 
-- **upstream primitive:** `liquidlight` is a display-observer optical transport primitive built on `softspace` and `softerspace` (`draft-lmtlssss-softspace-04`, `draft-lmtlssss-liquidlight-00`).
+- **display observer** `liquidlight` transports light to the display observer on `softspace` and `softerspace`. read `draft-lmtlssss-liquidlight-01`, `draft-lmtlssss-softspace-05` and `draft-lmtlssss-highwayman-00` together. the earlier references are `draft-lmtlssss-liquidlight-00` and `draft-lmtlssss-softspace-04`.
 - **zero-float, zero-dependency reference core:** `native/liquidlight_core.c` and `native/liquidlight_query.h` remain strict ISO C11 with zero floating-point operations and zero external dependencies; `wasm/liquidlight_core.wasm` and `wasm/liquidlight_bench.wasm` remain zero-import (`WebAssembly.Module.imports(mod).length === 0`).
 - **bit-exact parity & reversibility:** `-O0`, `-O3`, `wasm32-simd128`, and Metal 4 hosts must produce byte-identical core transcripts and equal experiment result vectors; every unfold to an anchor restores state with `restore_abs_err = 0.0`, zero leaked slots, and zero parity errors.
 - **single-surface display discipline:** `driver/liquidlight-driver.mjs` stays a single zero-import ESM module that writes display memory strictly inside the display frame callback, at most once per display opportunity, and requests zero frames at rest.
