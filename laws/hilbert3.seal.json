@@ -1,6 +1,0 @@
-{"glean": "0.8.0", "world": "ll_transport", "closed": true, "bytes": "sizeof(uint64_t) * (1) + sizeof(uint32_t) * (4) + sizeof(uint32_t) * (4)",
- "registers": [{"name": "key", "type": "uint64_t", "from": 0, "numbers": 18446744073709551616, "laid": ["1"]}, {"name": "lane", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": ["4"]}, {"name": "x", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": ["4"]}, {"name": "tmp", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": []}],
- "lent": ["tmp"],
- "fns": ["ll_bit_at", "ll_low_mask", "ll_tri_bit", "ll_key_axis"],
- "laws": [{"name": "ll_hilbert3", "given": "ll_transport *w, int64_t bits", "rungs": 0, "borrows": 4, "strung": 0, "asks": []}, {"name": "ll_c16_overlay", "given": "ll_transport *w, int64_t plo, int64_t phi9, int64_t trit, int64_t crc17", "rungs": 0, "borrows": 0, "strung": 0, "asks": []}],
- "foreign": []}

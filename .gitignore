@@ -7,3 +7,4 @@ __pycache__/
 
 # optional local reference checkouts (never tracked)
 refs/
+.build/

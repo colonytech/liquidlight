@@ -54,5 +54,23 @@
   "mandatory_native_symbols": [],
   "forbidden_patterns": [
     "\\bforce(?:Js)?Fallback\\b"
-  ]
+  ],
+  "stack": {
+    "schema": "colony.stack.v1",
+    "glean": {
+      "commit": "202a53a57a148ff6aeaba0f6b7dbda1efc02951c",
+      "version": "0.10.0",
+      "kernel": "src/glean/step.lean",
+      "sha256": "f9d05bcf4a90ab5ae5394a0d2a24a135be814fcebc1fe2c603f1c4f0a1056d59"
+    },
+    "laws": [
+      {
+        "file": "laws/hilbert3.glean",
+        "sha256": "523ebd30285ce20eadef874f6061b0a9daea39faa2cf456d8f634d4aae5586db",
+        "says": [
+          "lit: 38464 instructions, seen 507167dd06a0f9c5, returned"
+        ]
+      }
+    ]
+  }
 }

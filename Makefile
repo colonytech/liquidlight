@@ -165,13 +165,25 @@ plato-run: plato
 clean:
 	rm -rf build
 
+# the law is a glean file. glean checks it, walks its journey out and back on one page and one bank, and holds that walk to the c
+# it prints on three builds. then the core is held to the law: tests/law_hilbert3.c on the c glean prints, three ways.
+GLEAN_AT := .build/glean/.build/toolchain/bin/glean
+GLEAN    ?= $(or $(shell command -v glean 2>/dev/null),$(GLEAN_AT))
+GLEAN_COMMIT := $(shell awk '/"stack"/{s=1} s && /"commit"/{gsub(/[^0-9a-f]/,"",$$2); print $$2; exit}' architecture-lock.json)
+$(GLEAN_AT):
+	@mkdir -p .build
+	@test -d .build/glean || git clone -q https://git.colony.technology/glean .build/glean
+	@git -C .build/glean fetch -q && git -C .build/glean checkout -q $(GLEAN_COMMIT)
+	@$(MAKE) -s -C .build/glean build
 .PHONY: laws
-laws: laws/hilbert3.c laws/hilbert3.inc
+laws: tests/law_hilbert3.c laws/hilbert3.glean | $(if $(filter $(GLEAN_AT),$(GLEAN)),$(GLEAN_AT))
+	@"$(GLEAN)" --laws laws
 	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
-	 cc -std=c11 -Wall -Wextra -Werror -ffp-contract=off -O3 -Ilaws laws/hilbert3.c -o "$$d/o3" -lm; \
-	 cc -std=c11 -Wall -Wextra -Werror -ffp-contract=off -O0 -Ilaws laws/hilbert3.c -o "$$d/o0" -lm; \
-	 cc -std=c11 -Wall -Wextra -Werror -ffp-contract=off -O2 -DGLEAN_TRUE -Ilaws laws/hilbert3.c -o "$$d/true" -lm; \
+	 "$(GLEAN)" --law laws/hilbert3.glean > "$$d/hilbert3.inc"; \
+	 cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffp-contract=off -O3 -I"$$d" tests/law_hilbert3.c -o "$$d/o3" -lm; \
+	 cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffp-contract=off -O0 -I"$$d" tests/law_hilbert3.c -o "$$d/o0" -lm; \
+	 cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffp-contract=off -O2 -DGLEAN_TRUE -I"$$d" tests/law_hilbert3.c -o "$$d/true" -lm; \
 	 O3=$$("$$d/o3"); O0=$$("$$d/o0"); TR=$$("$$d/true" 2>"$$d/w.txt"); \
 	 test "$$O3" = "$$O0" && test "$$O3" = "$$TR"; \
 	 grep -Eq '^[0-9]+ numbers were asked for and 0 of them were wrong$$' "$$d/w.txt"; \
-	 echo "$$O3"
+	 echo "the core held to the law: $$O3"

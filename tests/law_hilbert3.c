@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
+/* the core held to the law. hilbert3.inc is what glean prints for laws/hilbert3.glean (make laws): each law out and its way
+   back. the same numbers go through the law and through the core's own functions, and the two agree on every one. */
 #include "hilbert3.inc"
 #include "../native/liquidlight_core.c"
 
