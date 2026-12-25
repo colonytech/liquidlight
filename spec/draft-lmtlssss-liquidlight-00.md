@@ -755,7 +755,7 @@ The criteria are evaluated per backend-lattice cell over 34 runs (5 entity count
 
 On every still frame of all 34 runs the sleep ratio was 1.000000: zero observers woke, zero Layer-2 records were read, and the frame cost the fixed bookkeeping of Table 10. The calm ripple changes the caustic plate under the water surface; the woken observers are those whose plate texels changed, and the lowest sleep ratio of any ripple frame in any run was 0.980990. Criterion C6 and the charter target (more than 95 percent of observers in SLEEP) apply to the still frames. The cold frame observes every observer once.
 
-| Lattice | N | Cold frame ms | Cold ns per observer | Still frame us | Ripple sleep ratio (min) | Track advances / max residual |
+| Lattice | N | Cold frame ms | Cold ns per observer | Still frame µs | Ripple sleep ratio (min) | Track advances / max residual |
 |---|---|---|---|---|---|---|
 | 1170x2532 | 10^2 | 153.6 | 44.4 | 8 | 0.9891 | 30 / 1 |
 | 1170x2532 | 10^3 | 151.0 | 45.4 | 8 | 0.9857 | 413 / 2 |
@@ -811,7 +811,7 @@ Three statements follow from these tables, and they are separate claims:
 - Time per active observer: the measured p50 rises by the ratios of Table 12 across four decades of N. The charter target of a flat per-active-observer latency independent of N is recorded as not met. Criterion C3 holds on Metal 4 (1.069x and 1.160x) and wasm32-simd128 (1.269x and 1.510x) and on C11 -O3 at 1170x2532 (1.467x), and it is false on C11 -O3 at 3840x2160 (1.604x, slope 0.0542), which exceeds both the 1.60 ratio and the 0.05 slope limits.
 - Cost outside the observer: the world step, the fold, and wake resolution scale with the number of moving entities and run on one core inside the frame (Table 14). At N = 1,000,000 they take 412.4 and 610.7 ms per frame on the two lattices, longer than one 60 Hz display interval (16.7 ms). That cost is Layer-1 and Layer-2 maintenance: its work is counted in Ledger 1, its time is a separate Ledger 4 region, and it is reported in its own column.
 
-| Lattice | N | Active peak | Mean steps | Max steps | World, fold, wake ms | Reference us per pixel |
+| Lattice | N | Active peak | Mean steps | Max steps | World, fold, wake ms | Reference µs per pixel |
 |---|---|---|---|---|---|---|
 | 1170x2532 | 10^2 | 313,392 | 10.86 | 12 | 7.1 | 1.0 |
 | 1170x2532 | 10^3 | 457,489 | 10.98 | 12 | 14.4 | 11.7 |

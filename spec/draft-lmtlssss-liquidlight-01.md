@@ -75,7 +75,7 @@ only the touching cavities on the active collision front emit exact additive dep
 
 ### 3.4. unified `pulsar` pod illumination
 
-both operating modes of unified `pulsar` (`v1.0.0`, doi `10.5281/zenodo.25465349`) drive `liquidlight` through one reversible cavity interface: `pulsar_hosted_model(checkpoint_id)` lifts any existing open-weight checkpoint into a kinetic pod, and `pulsar_native_model(innerface_gen)` runs our native developed innerface grounded in `aquarius 2.2.2` (doi `10.5281/zenodo.25464866`). theorem `pod_preserves_confinement` proves every pod transition executes strictly inside `unified_cavity` with `exterior_history_bytes = 0` and exact two-sided reversal. rewinding `liquidlight` to any declared anchor uncomputes both the display surface and underlying `pulsar` collision-front deposits bit-for-bit (`restore_abs_err = 0.0`).
+both operating modes of unified `pulsar` (`v1.0.0`, doi `10.5281/zenodo.25465349`) drive `liquidlight` through one reversible cavity interface: `pulsar_hosted_model(checkpoint_id)` lifts any existing open-weight checkpoint into a kinetic pod, and `pulsar_native_model(innerface_gen)` runs the native innerface grounded in `aquarius 2.2.2` (doi `10.5281/zenodo.25464866`). theorem `pod_preserves_confinement` proves every pod transition executes strictly inside `unified_cavity` with `exterior_history_bytes = 0` and exact two-sided reversal. rewinding `liquidlight` to any declared anchor uncomputes both the display surface and underlying `pulsar` collision-front deposits bit-for-bit (`restore_abs_err = 0.0`).
 
 ## 4. generative-law versus sparse `n2` shannon surprise optical mapping
 
