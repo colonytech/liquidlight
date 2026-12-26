@@ -172,7 +172,11 @@ clean:
 GLEAN_AT := .build/glean/.build/toolchain/bin/glean
 GLEAN    ?= $(or $(shell command -v glean 2>/dev/null),$(GLEAN_AT))
 GLEAN_COMMIT := $(shell awk '/"stack"/{s=1} s && /"commit"/{gsub(/[^0-9a-f]/,"",$$2); print $$2; exit}' architecture-lock.json)
-$(GLEAN_AT):
+# the glean the lock names is built again where the lock has come to name another
+GLEAN_HAS := $(shell git -C .build/glean rev-parse HEAD 2>/dev/null)
+.PHONY: glean-moved
+glean-moved:
+$(GLEAN_AT): $(if $(filter $(GLEAN_COMMIT),$(GLEAN_HAS)),,glean-moved)
 	@mkdir -p .build
 	@test -d .build/glean || git clone -q https://git.colony.technology/glean .build/glean
 	@git -C .build/glean fetch -q && git -C .build/glean checkout -q $(GLEAN_COMMIT)
