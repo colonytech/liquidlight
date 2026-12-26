@@ -167,6 +167,8 @@ clean:
 
 # the law is a glean file. glean checks it, walks its journey out and back on one page and one bank, and holds that walk to the c
 # it prints on three builds. then the core is held to the law: tests/law_hilbert3.c on the c glean prints, three ways.
+# the settled lattice stands on the light port of the machine. tests/law_settled.c holds the core to laws/settled.glean, frame
+# after frame, and writes its lattice out. then the machine goes on the journey, and the film it leaves is that lattice.
 GLEAN_AT := .build/glean/.build/toolchain/bin/glean
 GLEAN    ?= $(or $(shell command -v glean 2>/dev/null),$(GLEAN_AT))
 GLEAN_COMMIT := $(shell awk '/"stack"/{s=1} s && /"commit"/{gsub(/[^0-9a-f]/,"",$$2); print $$2; exit}' architecture-lock.json)
@@ -176,7 +178,7 @@ $(GLEAN_AT):
 	@git -C .build/glean fetch -q && git -C .build/glean checkout -q $(GLEAN_COMMIT)
 	@$(MAKE) -s -C .build/glean build
 .PHONY: laws
-laws: tests/law_hilbert3.c laws/hilbert3.glean | $(if $(filter $(GLEAN_AT),$(GLEAN)),$(GLEAN_AT))
+laws: tests/law_hilbert3.c laws/hilbert3.glean tests/law_settled.c laws/settled.glean | $(if $(filter $(GLEAN_AT),$(GLEAN)),$(GLEAN_AT))
 	@"$(GLEAN)" --laws laws
 	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	 "$(GLEAN)" --law laws/hilbert3.glean > "$$d/hilbert3.inc"; \
@@ -187,3 +189,16 @@ laws: tests/law_hilbert3.c laws/hilbert3.glean | $(if $(filter $(GLEAN_AT),$(GLE
 	 test "$$O3" = "$$O0" && test "$$O3" = "$$TR"; \
 	 grep -Eq '^[0-9]+ numbers were asked for and 0 of them were wrong$$' "$$d/w.txt"; \
 	 echo "the core held to the law: $$O3"
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 "$(GLEAN)" --law laws/settled.glean > "$$d/settled.inc"; \
+	 cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffp-contract=off -O3 -I"$$d" tests/law_settled.c -o "$$d/o3" -lm; \
+	 cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffp-contract=off -O0 -I"$$d" tests/law_settled.c -o "$$d/o0" -lm; \
+	 cc -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffp-contract=off -O2 -DGLEAN_TRUE -I"$$d" tests/law_settled.c -o "$$d/true" -lm; \
+	 O3=$$("$$d/o3" "$$d/settled.core"); O0=$$("$$d/o0"); TR=$$("$$d/true" 2>"$$d/w.txt"); \
+	 test "$$O3" = "$$O0" && test "$$O3" = "$$TR"; \
+	 grep -Eq '^[0-9]+ numbers were asked for and 0 of them were wrong$$' "$$d/w.txt"; \
+	 echo "the core held to the law: $$O3"; \
+	 "$(GLEAN)" --run laws/settled.glean --light "$$d/settled.film" > "$$d/shown.txt"; \
+	 grep -Eq '^shown: [0-9]+ instructions, seen [0-9a-f]{16}, returned$$' "$$d/shown.txt"; \
+	 head -c $$(wc -c < "$$d/settled.core") "$$d/settled.film" | cmp -s - "$$d/settled.core"; \
+	 echo "the film the machine leaves through the light port is the lattice of the core, frame for frame: $$(head -1 "$$d/shown.txt")"
